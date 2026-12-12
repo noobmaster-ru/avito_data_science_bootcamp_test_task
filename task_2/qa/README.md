@@ -7,7 +7,7 @@
 ## Запуск в Colab
 
 1. Откройте [ноутбук](https://colab.research.google.com/github/noobmaster-ru/avito_data_science_bootcamp_test_task/blob/main/task_2/Avito_ruRoBERTa_v2.ipynb). Выберите среду Python с GPU T4. Если хотите получить копию весов, задайте `SAVE_MODEL = True` в первой ячейке.
-2. Запустите все ячейки. Ноутбук скачает [код фиксированной версии](https://github.com/noobmaster-ru/avito_data_science_bootcamp_test_task/tree/f6e0e4460fe09e67cb2842618c586ae213c21a68/task_2) и [исходные веса](https://huggingface.co/ai-forever/ruRoberta-large/tree/5192d064ca6ac67c14c40e017ce41612e010f05f), проверит SHA-256, затем запросит архив задания. Загрузите ZIP с `train.csv`, `val.csv` и `test.csv` в корне. Можно заранее поместить архив в `/content/data.zip`.
+2. Запустите все ячейки. Ноутбук скачает [код фиксированной версии](https://github.com/noobmaster-ru/avito_data_science_bootcamp_test_task/tree/b2287d272d7e60a5f1d3e81876dc38f0a982664e/task_2) и [исходные веса](https://huggingface.co/ai-forever/ruRoberta-large/tree/5192d064ca6ac67c14c40e017ce41612e010f05f), проверит SHA-256, затем запросит архив задания. Загрузите ZIP с `train.csv`, `val.csv` и `test.csv` в корне. Можно заранее поместить архив в `/content/data.zip`.
 3. После трёх эпох скачайте `avito_qa_v2_results.zip`. В нём лежат `answer.csv` для Stepik, `validation.csv` и `metrics.json` для локального сравнения. Если браузер не начал загрузку, файл доступен в панели «Файлы» в `/content/`.
 4. Сохраните нужные результаты до удаления среды. Исходные данные и веса хранятся во временной файловой системе. Доступ к Google Диску не требуется. Загружать архив задания или результаты в GitHub не нужно.
 
