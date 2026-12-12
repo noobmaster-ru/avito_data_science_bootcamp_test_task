@@ -2,6 +2,8 @@
 
 [Отчёт по модели v1](reports/model_v1.md) · [Скачать отчёт в PDF](reports/model_v1.pdf)
 
+[Эксперимент v2 с ruRoBERTa-large](qa/README.md) · [Открыть v2 в Google Colab](https://colab.research.google.com/github/noobmaster-ru/avito_data_science_bootcamp_test_task/blob/main/task_2/Avito_ruRoBERTa_v2.ipynb)
+
 Для каждого диалога нужно найти самую высокую цену, которую покупатель предложил или назвал приемлемой. Для диапазона берём верхнюю границу. Если подходящей цены нет, ответ — `NONE`.
 
 Из «За 12,5к заберу» нужно вернуть `12,5к` с исходным регистром, разделителем и валютой. Значение 12 500 пригодится для сравнения предложений. Для записи в CSV используем срез исходной строки.

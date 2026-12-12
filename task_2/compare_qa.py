@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import mean
 
 from baseline import NONE, ROOT, VERTICALS, buyer_texts, exact_f1, read_rows
+from features import extract
 from train import paired_interval
 
 
@@ -47,6 +48,26 @@ def compare(rows, first, second):
     scores["macro"] = {k: mean(scores[v][k] for v in VERTICALS) for k in ("v1", "v2")}
     scores["delta"] = scores["macro"]["v2"] - scores["macro"]["v1"]
     scores["ci95"] = paired_interval(rows, first, second).tolist()
+    # Учитываем только чаты с эталонной ценой. В каждом срезе считаем точные совпадения.
+    slices = {k: {"rows": 0, "v1": 0, "v2": 0} for k in
+              ("absent_from_buyer", "missed_by_extractor", "one_candidate", "multiple_candidates")}
+    for row, a, b in zip(rows, first, second, strict=True):
+        target = row["target"]
+        if target == NONE:
+            continue
+        texts = {s.text for s in extract(json.loads(row["payload"]))}
+        if not any(target in text for text in buyer_texts(row["payload"])):
+            group = "absent_from_buyer"
+        elif target not in texts:
+            group = "missed_by_extractor"
+        elif len(texts) == 1:
+            group = "one_candidate"
+        else:
+            group = "multiple_candidates"
+        slices[group]["rows"] += 1
+        slices[group]["v1"] += int(a == target)
+        slices[group]["v2"] += int(b == target)
+    scores["positive_slices"] = slices
     return scores
 
 
