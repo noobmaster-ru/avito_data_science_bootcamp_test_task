@@ -49,6 +49,29 @@ class Dataset:
         return best, strings
 
 
+def score_candidates(data, fit, score, seed):
+    """Один фолд v1. Словарь, скейлер и обе модели видят только строки fit."""
+    model = CatBoostClassifier(
+        iterations=450, learning_rate=0.07, depth=6, l2_leaf_reg=4,
+        random_seed=seed, allow_writing_files=False, verbose=False, thread_count=4,
+    )
+    model.fit(data.matrix[fit], data.y[fit])
+    tree = model.predict_proba(data.matrix[score], thread_count=4)[:, 1]
+
+    text = TfidfVectorizer(analyzer="char", ngram_range=(2, 5), min_df=4, sublinear_tf=True)
+    scaler = StandardScaler()
+
+    def transform(mask, *, train=False):
+        tf = text.fit_transform if train else text.transform
+        scale = scaler.fit_transform if train else scaler.transform
+        return hstack([tf(data.contexts[mask]), 0.1 * scale(data.matrix[mask])], format="csr")
+
+    lr = LogisticRegression(solver="liblinear", C=5, random_state=SEED, max_iter=300)
+    lr.fit(transform(fit, train=True), data.y[fit])
+    linear = lr.predict_proba(transform(score))[:, 1]
+    return tree, linear
+
+
 def fit_predict(data, split_at):
     """OOF для train. Для остальных чатов усредняем оценки пяти моделей."""
     tree = np.zeros(len(data.chat))
@@ -58,24 +81,9 @@ def fit_predict(data, split_at):
         fit = np.isin(data.chat, train)
         score = np.isin(data.chat, valid) | inference
         weights = np.where(inference[score], 1 / FOLDS, 1)
-        model = CatBoostClassifier(
-            iterations=450, learning_rate=0.07, depth=6, l2_leaf_reg=4,
-            random_seed=SEED + fold, allow_writing_files=False, verbose=False, thread_count=4,
-        )
-        model.fit(data.matrix[fit], data.y[fit])
-        tree[score] += weights * model.predict_proba(data.matrix[score], thread_count=4)[:, 1]
-
-        text = TfidfVectorizer(analyzer="char", ngram_range=(2, 5), min_df=4, sublinear_tf=True)
-        scaler = StandardScaler()
-
-        def transform(mask, *, train=False):
-            tf = text.fit_transform if train else text.transform
-            scale = scaler.fit_transform if train else scaler.transform
-            return hstack([tf(data.contexts[mask]), 0.1 * scale(data.matrix[mask])], format="csr")
-
-        lr = LogisticRegression(solver="liblinear", C=5, random_state=SEED, max_iter=300)
-        lr.fit(transform(fit, train=True), data.y[fit])
-        linear[score] += weights * lr.predict_proba(transform(score))[:, 1]
+        tree_pred, linear_pred = score_candidates(data, fit, score, SEED + fold)
+        tree[score] += weights * tree_pred
+        linear[score] += weights * linear_pred
         print(f"Fold {fold + 1}/{FOLDS}", flush=True)
     return {"CatBoost": tree, "TF-IDF+LR": linear, "Blend": 0.6 * tree + 0.4 * linear}
 
