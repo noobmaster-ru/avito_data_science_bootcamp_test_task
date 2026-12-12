@@ -106,13 +106,16 @@ def evaluate(rows):
         print(rule, *(f"{value:.4f}" for value in [*values, mean(values)]), sep="\t")
 
 
-def write_answer(rows, path):
+def save_answer(rows, predictions, path):
+    """Проверяем формат, источник фрагментов и запись с нулями и запятыми."""
     answers = {}
-    for row in rows:
+    for row, value in zip(rows, predictions, strict=True):
         chat_id = row["chat_id"]
         if not chat_id or chat_id in answers:
             raise ValueError("В тесте есть пустой или повторяющийся chat_id")
-        answers[chat_id] = predict(candidates(buyer_texts(row["payload"])))
+        if not value or (value != NONE and not any(value in text for text in buyer_texts(row["payload"]))):
+            raise ValueError("Ответ должен дословно встречаться у покупателя или равняться NONE")
+        answers[chat_id] = value
 
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as file:
@@ -122,7 +125,13 @@ def write_answer(rows, path):
     saved = [(r["chat_id"], r["target_price"]) for r in read_rows(path)]
     if saved != list(answers.items()) or any(not value for _, value in saved):
         raise ValueError("Ошибка проверки записанного CSV")
-    print(f"{path.name} — {len(saved)} строк")
+    print(f"{path} — {len(saved)} строк")
+
+
+def write_answer(rows, path):
+    rows = list(rows)
+    predictions = (predict(candidates(buyer_texts(row["payload"]))) for row in rows)
+    save_answer(rows, predictions, path)
 
 
 if __name__ == "__main__":
