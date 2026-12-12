@@ -8,3 +8,12 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .DS_Store
+
+# Локальные данные, предсказания и выгрузки диалогов второго задания
+/task_2/data
+/task_2/**/*.zip
+/task_2/**/*.csv
+/task_2/**/*.csv.*
+/task_2/**/*.jsonl
+/task_2/**/*.parquet
+/task_2/submissions/
