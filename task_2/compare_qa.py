@@ -33,6 +33,20 @@ def align(rows, path):
     return result
 
 
+def check_final_dot(rows, answers):
+    """Диагностика на val. Сами предсказания остаются без изменений."""
+    changed = fixed = regressed = 0
+    for row, answer in zip(rows, answers, strict=True):
+        if answer == NONE:
+            continue
+        extended = answer + "."
+        if any(extended in text for text in buyer_texts(row["payload"])):
+            changed += 1
+            fixed += int(row["target"] == extended)
+            regressed += int(row["target"] == answer)
+    return dict(changed=changed, fixed=fixed, regressed=regressed)
+
+
 def compare(rows, first, second):
     scores = {}
     for v in VERTICALS:
@@ -68,6 +82,7 @@ def compare(rows, first, second):
         slices[group]["v1"] += int(a == target)
         slices[group]["v2"] += int(b == target)
     scores["positive_slices"] = slices
+    scores["append_dot_v2"] = check_final_dot(rows, second)
     return scores
 
 

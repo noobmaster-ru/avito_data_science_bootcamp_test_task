@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from baseline import NONE, VERTICALS, save_answer
-from compare_qa import align, compare
+from compare_qa import align, check_final_dot, compare
 from features import extract
 from train import Dataset, clean_train, decide, evaluate, folds, paired_interval, thresholds
 
@@ -72,6 +72,13 @@ class TrainTests(unittest.TestCase):
             for answers in (["14"], [""], [], [NONE, NONE]):
                 with self.subTest(answers=answers), self.assertRaises(ValueError):
                     save_answer(rows, answers, Path(folder) / "answer.csv")
+
+    def test_dot_diagnostic_only_uses_buyer_and_keeps_original_answers(self):
+        rows = [row("01", "за 12 руб.", "12 руб."), row("02", "до 10.", "10"),
+                row("03", "за 11?", "11", seller="11."), row("04", "NONE.")]
+        answers = ["12 руб", "10", "11", NONE]
+        self.assertEqual(check_final_dot(rows, answers), dict(changed=2, fixed=1, regressed=1))
+        self.assertEqual(answers, ["12 руб", "10", "11", NONE])
 
     def test_comparison_handles_csv_order_and_wrong_amount(self):
         rows = [row("000", "12,5к или 11", "12,5к"), row("001", "Скидка 10")]
