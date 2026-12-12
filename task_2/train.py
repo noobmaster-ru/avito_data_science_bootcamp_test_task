@@ -10,26 +10,11 @@ from catboost import CatBoostClassifier
 from scipy.sparse import hstack
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import StandardScaler
 
 from baseline import NONE, ROOT, VERTICALS, exact_f1, read_rows, save_answer
 from features import features
-
-SEED = 42
-FOLDS = 5
-
-
-def clean_train(rows, validation):
-    """Каждый уникальный payload остаётся в одном фолде. Метки val не читаются."""
-    blocked = {r["payload"] for r in validation}
-    unique = {}
-    for row in rows:
-        key = row["payload"]
-        if key in unique and unique[key]["target"] != row["target"]:
-            blocked.add(key)
-        unique.setdefault(key, row)
-    return [row for key, row in unique.items() if key not in blocked]
+from splits import FOLDS, SEED, clean_train, folds
 
 
 @dataclass
@@ -62,13 +47,6 @@ class Dataset:
             if score > best[i]:
                 best[i], strings[i] = score, text
         return best, strings
-
-
-def folds(rows):
-    strata = [r["vertical"] + str(r["target"] != NONE) for r in rows]
-    cv = StratifiedKFold(FOLDS, shuffle=True, random_state=SEED)
-    for train_idx, valid_idx in cv.split(rows, strata):
-        yield train_idx, valid_idx
 
 
 def fit_predict(data, split_at):
@@ -182,7 +160,7 @@ def evaluate(data, start, end, predictions, *, calibration=None):
     return outputs
 
 
-def run(predict, encoder_path=None):
+def run(predict, encoder_path=None, save_validation=False):
     if encoder_path and not (encoder_path / "model.safetensors").is_file():
         raise FileNotFoundError("Укажите в --encoder папку e5s_ft_v1 с model.safetensors")
     val = list(read_rows(ROOT / "data/val.csv"))
@@ -199,6 +177,8 @@ def run(predict, encoder_path=None):
     answers = classic["Blend"]
     errors(val, answers[start:end])
     print("Разница с CatBoost, 95% ДИ", paired_interval(val, classic["CatBoost"][start:end], answers[start:end]))
+    if save_validation:
+        save_answer(val, answers[start:end], ROOT / "submissions/v1/validation.csv")
     if predict:
         save_answer(test, answers[end:], ROOT / "submissions/answer.csv")
 
@@ -218,6 +198,7 @@ def run(predict, encoder_path=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--predict", action="store_true", help="собрать ответ для test.csv")
+    parser.add_argument("--save-validation", action="store_true", help="сохранить ответы v1 на val")
     parser.add_argument("--encoder", type=Path, help="путь к локальной модели e5s_ft_v1 из task_1")
     args = parser.parse_args()
-    run(args.predict, args.encoder)
+    run(args.predict, args.encoder, args.save_validation)

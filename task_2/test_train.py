@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from baseline import NONE, VERTICALS, save_answer
+from compare_qa import align, compare
 from features import extract
 from train import Dataset, clean_train, decide, evaluate, folds, paired_interval, thresholds
 
@@ -71,3 +72,19 @@ class TrainTests(unittest.TestCase):
             for answers in (["14"], [""], [], [NONE, NONE]):
                 with self.subTest(answers=answers), self.assertRaises(ValueError):
                     save_answer(rows, answers, Path(folder) / "answer.csv")
+
+    def test_comparison_handles_csv_order_and_wrong_amount(self):
+        rows = [row("000", "12,5к или 11", "12,5к"), row("001", "Скидка 10")]
+        rows.extend(row(str(i), "11", "11", vertical=v) for i, v in enumerate(VERTICALS[1:]))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "answer.csv"
+            save_answer(rows[::-1], ["11", "11", "11", NONE, "12,5к"], path)
+            actual = align(rows, path)
+            self.assertEqual(actual, ["12,5к", NONE, "11", "11", "11"])
+            scores = compare(rows, ["11", "10", "11", "11", "11"], actual)
+            self.assertEqual(scores["Goods"]["fixed"], 2)
+            self.assertEqual(scores["macro"], {"v1": 0.75, "v2": 1.0})
+            for bad in ['000,11\n000,11', '000,', '000,21', '000,11\n001,123\n2,11\n1,11\n0,11']:
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    path.write_text("chat_id,target_price\n" + bad, encoding="utf-8")
+                    align(rows, path)
