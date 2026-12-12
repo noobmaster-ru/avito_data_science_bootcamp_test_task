@@ -87,7 +87,9 @@ def run(args):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     precision = None
     if device.type == "cuda":
-        precision = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        # T4 поддерживает BF16 только через эмуляцию. На ней используем аппаратный FP16.
+        native_bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
+        precision = torch.bfloat16 if native_bf16 else torch.float16
     else:
         torch.set_num_threads(min(4, torch.get_num_threads()))
     print(f"device={device} precision={precision}", flush=True)
