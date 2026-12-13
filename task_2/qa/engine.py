@@ -13,9 +13,9 @@ from qa.spans import decode
 from splits import SEED
 
 
-def batches(windows, batch_size, epoch=None):
+def batches(windows, batch_size, epoch=None, *, seed=SEED):
     order = list(windows)
-    rng = random.Random(SEED + (epoch or 0))
+    rng = random.Random(seed + (epoch or 0))
     if epoch is not None:
         rng.shuffle(order)
     order.sort(key=lambda w: len(w.ids))
@@ -59,9 +59,9 @@ def span_loss(start, end, batch):
 
 
 def train_epoch(model, windows, epoch, batch_size, accumulation, optimizer, scheduler,
-                scaler, device, precision):
+                scaler, device, precision, *, seed=SEED):
     model.train()
-    chunks = batches(windows, batch_size, epoch)
+    chunks = batches(windows, batch_size, epoch, seed=seed)
     optimizer.zero_grad(set_to_none=True)
     total = torch.zeros((), device=device)
     for k, batch in enumerate(chunks):

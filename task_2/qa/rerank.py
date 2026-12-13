@@ -90,9 +90,9 @@ class Table:
         return np.asarray([t == rows[i]["target"] for i, t in zip(self.chat, self.texts, strict=True)],
                           dtype=np.uint8)
 
-    def best(self, probabilities):
-        # Если все пять вариантов неверны, порог может отклонить даже лучший из них.
-        scores = np.full(self.size, -1.)
+    def best(self, probabilities, *, initial=-1.):
+        # В v3 оценки лежат в [0, 1]. У ранжирующей модели v5 они могут быть ниже −1.
+        scores = np.full(self.size, initial, dtype=float)
         answers = [NONE] * self.size
         for i, text, p in zip(self.chat, self.texts, probabilities, strict=True):
             if p > scores[i]:

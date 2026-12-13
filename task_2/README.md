@@ -1,6 +1,6 @@
 # Максимальная цена покупателя в чате
 
-[Эксперимент v4](reports/model_v4.md) · [v4 в PDF](reports/model_v4.pdf) · [Инструкция v4](presence/README.md) · [Эксперимент v3](reports/model_v3.md) · [v3 в PDF](reports/model_v3.pdf) · [Сравнение v2 и v1](reports/model_v2.md) · [v2 в PDF](reports/model_v2.pdf) · [Отчёт по v1](reports/model_v1.md)
+[Эксперимент v5](reports/model_v5.md) · [v5 в PDF](reports/model_v5.pdf) · [Инструкция v5](ensemble/README.md) · [Эксперимент v4](reports/model_v4.md) · [v4 в PDF](reports/model_v4.pdf) · [Инструкция v4](presence/README.md) · [Эксперимент v3](reports/model_v3.md) · [v3 в PDF](reports/model_v3.pdf) · [Сравнение v2 и v1](reports/model_v2.md) · [v2 в PDF](reports/model_v2.pdf) · [Отчёт по v1](reports/model_v1.md)
 
 [Методика и команды запуска v2](qa/README.md) · [Открыть v2 в Google Colab](https://colab.research.google.com/github/noobmaster-ru/avito_data_science_bootcamp_test_task/blob/main/task_2/Avito_ruRoBERTa_v2.ipynb)
 
@@ -8,7 +8,17 @@
 
 Из «За 12,5к заберу» нужно вернуть `12,5к` с исходным регистром, разделителем и валютой. Значение 12 500 пригодится для сравнения предложений. Для записи в CSV используем срез исходной строки.
 
-**На 3 621 диалоге val.csv лучший результат показала v4 с учётом уверенности QA — 0,9040 Macro-F1. Если решение о наличии цены принимает только классификатор, результат составляет 0,8961.** У v3 было 0,8985, у v2 — 0,8954, у v1 — 0,8303. Для Stepik я выбрал бы `submissions/v4/stack/answer.csv`. Прирост к v3 составил 0,0055, но парный 95%-й интервал разницы включает ноль. Метки закрытого теста недоступны.
+**Для Stepik я выбрал бы `submissions/v4/stack/answer.csv` с Macro-F1 0,9040 на 3 621 диалоге `val.csv`.** В v5 проверили три ruRoBERTa QA и CatBoost для выбора строки. Выбранная на train версия получила 0,8967. Лучший вариант ансамбля на валидации показал 0,9023. Главная потеря пришлась на Services.
+
+На той же выборке v4 с отдельным классификатором получила 0,8961, v4 с учётом уверенности QA — 0,9040, v3 — 0,8985, v2 — 0,8954, v1 — 0,8303. Каждая вертикаль даёт 25% итогового Macro-F1. Метки закрытого теста недоступны.
+
+## Как получить ответ v5
+
+В ансамбле три независимо дообученные ruRoBERTa-large с seed 42, 17 и 73. Модели оценивают начало и конец ответа для каждого токена. По средним оценкам выбираем восемь лучших разных строк из реплик покупателя. CatBoost ранжирует их с учётом согласия моделей и контекста. В [отчёте v5](reports/model_v5.md) отдельно проверяем усреднение, ранжирование и повторную настройку порогов.
+
+1. Получите [веса v2](qa/README.md) и [результаты v4](presence/README.md) по инструкции ниже. Из `task_2/` с установленными зависимостями `requirements-rerank.txt` выполните `python -m ensemble.prepare`.
+2. Запустите [ноутбук v5](Avito_ruRoBERTa_v5.ipynb) на T4 в Colab. Загрузите приватный файл `models/qa_v5/avito_v5_inputs.npz`. Распакуйте `avito_v5_17_results.zip` в `models/qa_v5/seed_17/`, а `avito_v5_73_results.zip` в `models/qa_v5/seed_73/`.
+3. Выполните `python -m ensemble.evaluate --predict --reference submissions/v4/stack`. Модель выбирается на отложенной части train. Её ответы сохраняются в `submissions/v5/answer.csv`, варианты для сравнения — в подкаталогах. [Инструкция](ensemble/README.md) описывает все файлы, запуск на своей GPU и повторную оценку.
 
 ## Как получить ответ v4
 
