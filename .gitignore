@@ -16,4 +16,6 @@ __pycache__/
 /task_2/**/*.csv.*
 /task_2/**/*.jsonl
 /task_2/**/*.parquet
+/task_2/**/*.npz
+/task_2/**/*.safetensors
 /task_2/submissions/

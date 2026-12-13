@@ -1,6 +1,6 @@
 # Максимальная цена покупателя в чате
 
-[Эксперимент v3](reports/model_v3.md) · [v3 в PDF](reports/model_v3.pdf) · [Сравнение v2 и v1](reports/model_v2.md) · [v2 в PDF](reports/model_v2.pdf) · [Отчёт по v1](reports/model_v1.md)
+[Эксперимент v4](reports/model_v4.md) · [v4 в PDF](reports/model_v4.pdf) · [Инструкция v4](presence/README.md) · [Эксперимент v3](reports/model_v3.md) · [v3 в PDF](reports/model_v3.pdf) · [Сравнение v2 и v1](reports/model_v2.md) · [v2 в PDF](reports/model_v2.pdf) · [Отчёт по v1](reports/model_v1.md)
 
 [Методика и команды запуска v2](qa/README.md) · [Открыть v2 в Google Colab](https://colab.research.google.com/github/noobmaster-ru/avito_data_science_bootcamp_test_task/blob/main/task_2/Avito_ruRoBERTa_v2.ipynb)
 
@@ -8,7 +8,15 @@
 
 Из «За 12,5к заберу» нужно вернуть `12,5к` с исходным регистром, разделителем и валютой. Значение 12 500 пригодится для сравнения предложений. Для записи в CSV используем срез исходной строки.
 
-**На `val.csv` v3 получила 0,8985 Macro-F1, v2 — 0,8954, v1 — 0,8303.** Обе последние модели точно извлекли 1 174 цены. Разница между v3 и v2 равна +0,0031. Парный бутстрэп дал 95%-й интервал от −0,0098 до +0,0164. Устойчивость прироста на новых диалогах пока не подтверждена. Разметка закрытого теста недоступна.
+**На 3 621 диалоге val.csv лучший результат показала v4 с учётом уверенности QA — 0,9040 Macro-F1. Если решение о наличии цены принимает только классификатор, результат составляет 0,8961.** У v3 было 0,8985, у v2 — 0,8954, у v1 — 0,8303. Для Stepik я выбрал бы `submissions/v4/stack/answer.csv`. Прирост к v3 составил 0,0055, но парный 95%-й интервал разницы включает ноль. Метки закрытого теста недоступны.
+
+## Как получить ответ v4
+
+В v4 одну ruRoBERTa-large обучаем на наличии предложения покупателя. Вторая модель, [экстрактор v2](qa/README.md), выбирает точные границы цены. В дополнительном варианте учитываем уверенность обеих моделей. Пороги подбираем по четырём вертикалям на отложенной части train. [Отчёт](reports/model_v4.md) показывает, как разделили влияние классификатора и новой калибровки.
+
+1. Подготовьте три CSV в `task_2/data/` и распакуйте веса v2 в `task_2/models/qa_v2/`. Чтобы получить их в Colab, в ноутбуке v2 задайте `SAVE_MODEL = True`. В Python 3.12 из `task_2/` выполните `python -m pip install -r requirements-rerank.txt` и `python -m presence.prepare`.
+2. Загрузите [ноутбук v4](Avito_ruRoBERTa_v4.ipynb) в Google Colab, выберите T4 и запустите все ячейки. По запросу передайте `models/presence_v4/avito_v4_inputs.npz`. Токены обратимы, поэтому пакет храните приватно.
+3. Распакуйте `avito_v4_results.zip` в `models/presence_v4/results/`. В папке `task_2/` выполните `python -m presence.evaluate --predict`. Предсказания v4 появятся в `submissions/v4/answer.csv`. Вариант с учётом уверенности QA сохраняется в `submissions/v4/stack/answer.csv`. [Подробная инструкция](presence/README.md) включает повторный расчёт из весов, контрольные эксперименты и сравнение версий.
 
 ## Как получить ответ v3
 
